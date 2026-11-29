@@ -157,8 +157,8 @@ MW STRAT本地查询/
 │  ├─ enrich-slots.js          # 保留每个武器槽位与子武器（分享图使用）
 │  ├─ sync.js                  # 页面「同步」按钮调用的完整同步流程
 │  └─ aliases.js               # 中文别名表
-├─ functions/                  # Cloudflare Pages Functions（云端只读同步状态）
-├─ wrangler.toml               # Cloudflare Pages 静态输出配置
+├─ src/worker.js               # Cloudflare Worker 入口（静态资源 + 只读同步接口）
+├─ wrangler.toml               # Cloudflare Worker 静态资源配置
 ├─ server.js                   # 本地零依赖静态服务器 + 一键同步 API
 ├─ 一键启动.vbs                # Windows 双击启动（隐藏终端）
 ├─ 一键启动.bat                # Windows 双击启动（控制台）

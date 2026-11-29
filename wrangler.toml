@@ -1,3 +1,7 @@
 name = "mw-strat-archive"
 compatibility_date = "2026-11-28"
-pages_build_output_dir = "public"
+main = "src/worker.js"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
