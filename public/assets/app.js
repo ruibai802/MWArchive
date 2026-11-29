@@ -2186,7 +2186,7 @@
 
     ctx.fillStyle = muted;
     ctx.font = `17px ${SHARE_FONT}`;
-    drawFittedDescription(ctx, shareDescription(item), overX, imgY + 60, overW, 204, muted);
+    drawFittedDescription(ctx, shareDescription(item), overX, imgY + 60, overW, 188, muted);
 
     const specTop = imgY + 285;
     const specs = item.kind === 'weapon'
@@ -2208,8 +2208,8 @@
           ];
     ctx.strokeStyle = line;
     ctx.beginPath();
-    ctx.moveTo(overX, specTop - 16);
-    ctx.lineTo(overX + overW, specTop - 16);
+    ctx.moveTo(overX, specTop - 30);
+    ctx.lineTo(overX + overW, specTop - 30);
     ctx.stroke();
     specs.forEach(([label, value], index) => {
       const y = specTop + index * 44;
