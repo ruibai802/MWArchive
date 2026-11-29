@@ -20,6 +20,8 @@
 
 ![舰船对比示例 · 可替换武器 / 满级与 0 升级](preview-compare.png)
 
+![移动端对比布局](preview-compare-mobile.png)
+
 ---
 
 ## 快速开始

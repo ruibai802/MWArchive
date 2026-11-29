@@ -3021,6 +3021,76 @@ body.no-scroll {
 }
 
 @media (max-width: 760px) {
+  .compare-modal {
+    width: 100%;
+    max-height: 96dvh;
+    border-radius: 0;
+  }
+
+  .compare-head {
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .compare-head h2 {
+    font-size: 17px;
+  }
+
+  .compare-head span {
+    font-size: 8px;
+  }
+
+  .compare-mode {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .compare-close {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .compare-grid {
+    min-width: 0;
+    grid-template-columns: 76px repeat(var(--compare-cols), minmax(112px, 1fr));
+  }
+
+  .compare-cell {
+    padding: 8px 6px;
+    font-size: 10px;
+  }
+
+  .compare-cell.head {
+    font-size: 7px;
+  }
+
+  .compare-item-head {
+    gap: 4px;
+  }
+
+  .compare-item-head img {
+    aspect-ratio: 4 / 3;
+  }
+
+  .compare-item-head strong {
+    font-size: 10px;
+  }
+
+  .compare-item-head small {
+    font-size: 7px;
+  }
+
+  .compare-loadout-wrap {
+    padding: 12px;
+  }
+
+  .compare-loadout-grid {
+    min-width: 0;
+    grid-template-columns: repeat(var(--compare-cols), minmax(170px, 1fr));
+    overflow-x: auto;
+  }
+
   .compare-tray {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -3092,6 +3162,7 @@ body.no-scroll {
 .compare-loadout-wrap {
   padding: 18px;
   border-top: 1px solid var(--line);
+  overflow-x: auto;
 }
 
 .compare-loadout-head {
@@ -3118,7 +3189,8 @@ body.no-scroll {
   display: grid;
   grid-template-columns: repeat(var(--compare-cols), minmax(210px, 1fr));
   gap: 12px;
-  min-width: 700px;
+  width: max-content;
+  min-width: 100%;
 }
 
 .compare-loadout-col {

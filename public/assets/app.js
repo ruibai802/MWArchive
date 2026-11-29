@@ -2644,7 +2644,10 @@
       </div>
     `;
     const modal = $('.compare-modal', els.compareRoot);
-    if (modal) modal.scrollTop = previousScroll;
+    if (modal) {
+      modal.scrollTop = previousScroll;
+      modal.scrollLeft = 0;
+    }
   }
 
   function openDetail(key, { stack = false, scroll = true } = {}) {
