@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="MW Stats 本地图鉴：输入中文名称，查询现代战舰的舰船、武器、飞行器与地图数据，并可生成分享数据图。">
+  <title>MW Archive · 现代战舰本地图鉴</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('mwarchive:theme');
+        if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css?v=20261129-shipcompare">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4.2-4.2"></path></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"></path></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.7 6.3.9-4.6 4.4 1.1 6.2-5.5-3-5.5 3 1.1-6.2L3 9.6l6.3-.9L12 3Z"></path></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"></path></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"></path><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"></path></symbol>
+    <symbol id="i-ship" viewBox="0 0 24 24"><path d="M3 14h18l-2.2 5.2a2 2 0 0 1-1.8 1.2H7a2 2 0 0 1-1.8-1.2L3 14Z"></path><path d="M6 14V9h12v5M9 9V6h6v3M12 3v3"></path></symbol>
+    <symbol id="i-weapon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"></path></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"></path></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v5h5"></path><path d="M4.5 9A8 8 0 1 1 4 14"></path></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24"><path d="M4 7h10M4 17h10M7 4v6M17 14v6M14 12h6M14 20h6"></path></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-4M4 5v6h6M4 13a8 8 0 0 0 14.9 4M20 19v-6h-6"></path></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"></circle><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="19" r="2.5"></circle><path d="m8.2 10.8 7.6-4.5M8.2 13.2l7.6 4.5"></path></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"></path></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></symbol>
+  </svg>
+
+  <div class="page-noise" aria-hidden="true"></div>
+
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#" aria-label="MW Archive 首页">
+      <span class="brand-mark"><span></span></span>
+      <span class="brand-type">MW<span>/</span>ARCHIVE</span>
+      <span class="brand-sub">现代战舰本地图鉴</span>
+    </a>
+    <nav class="topnav" aria-label="主导航">
+      <a href="#database">数据库</a>
+      <a href="list.html">一键列表</a>
+      <a href="#about">关于 / 数据源</a>
+    </nav>
+    <div class="top-actions">
+      <a class="icon-button list-shortcut" href="list.html" title="一键列表" aria-label="一键列表">
+        <svg><use href="#i-list"></use></svg><span class="icon-button-label">列表</span>
+      </a>
+      <button class="icon-button" id="favToggle" type="button" aria-pressed="false" aria-label="只看收藏" title="只看收藏">
+        <svg><use href="#i-star"></use></svg>
+        <span class="icon-button-label">收藏</span>
+      </button>
+      <button class="icon-button" id="syncButton" type="button" title="一键同步 MW Stats 数据">
+        <svg><use href="#i-sync"></use></svg><span class="icon-button-label">同步</span>
+      </button>
+      <button class="icon-button" id="themeToggle" type="button" title="切换明暗主题" aria-label="切换明暗主题">
+        <svg class="theme-dark-icon"><use href="#i-sun"></use></svg>
+        <svg class="theme-light-icon"><use href="#i-moon"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="database">
+      <div class="hero-visual" aria-hidden="true">
+        <div class="radar">
+          <div class="radar-ring radar-ring-1"></div>
+          <div class="radar-ring radar-ring-2"></div>
+          <div class="radar-ring radar-ring-3"></div>
+          <div class="radar-cross radar-cross-x"></div>
+          <div class="radar-cross radar-cross-y"></div>
+          <div class="radar-sweep"></div>
+          <span class="radar-blip blip-1"></span>
+          <span class="radar-blip blip-2"></span>
+          <span class="radar-blip blip-3"></span>
+          <span class="radar-coord">35°41'N / 139°41'E</span>
+        </div>
+        <div class="hero-index">INDEX<br><b>01</b></div>
+      </div>
+
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="status-dot"></span> MW STATS 本地镜像 <span class="eyebrow-sep">/</span> 中文数据 · 离线可用</p>
+        <h1>查一艘船，<br><em>也查它的獠牙。</em></h1>
+        <p class="lede">输入舰船、导弹、舰炮或防空系统名称。数据取自 <a href="https://mwstats.info/?lang=zh-hans" target="_blank" rel="noreferrer">MW Stats 中文版</a>，已固化到本地，检索不需要等待源站。</p>
+
+        <form class="search-shell" id="searchForm" role="search" autocomplete="off">
+          <svg class="search-icon"><use href="#i-search"></use></svg>
+          <label class="sr-only" for="searchInput">搜索舰船或武器</label>
+          <input id="searchInput" name="q" type="search" placeholder="输入名称，如：新泽西、055、锆石、海马斯…" spellcheck="false" autocomplete="off">
+          <kbd class="search-key">/</kbd>
+          <button class="search-clear" id="searchClear" type="button" aria-label="清空搜索" hidden>
+            <svg><use href="#i-close"></use></svg>
+          </button>
+          <button class="search-submit" type="submit">检索 <svg><use href="#i-arrow"></use></svg></button>
+        </form>
+
+        <div class="quick-row" aria-label="快捷搜索">
+          <span class="quick-label">快速检索</span>
+          <button type="button" data-q="新泽西">新泽西</button>
+          <button type="button" data-q="055">055</button>
+          <button type="button" data-q="锆石">锆石</button>
+          <button type="button" data-q="鱼叉">鱼叉</button>
+          <button type="button" data-q="铠甲">铠甲</button>
+        </div>
+
+        <dl class="hero-stats">
+          <div><dt>舰船</dt><dd id="statShips">—</dd></div>
+          <div><dt>武器</dt><dd id="statWeapons">—</dd></div>
+          <div><dt>飞行器</dt><dd id="statAircraft">—</dd></div>
+          <div><dt>地图</dt><dd id="statMaps">—</dd></div>
+          <div><dt>数据条目</dt><dd id="statTotal">—</dd></div>
+          <div><dt>最后同步</dt><dd id="statDate" class="stat-date">—</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="explorer" id="explorer" aria-labelledby="explorerTitle">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">数据库 / 查询</p>
+          <h2 id="explorerTitle">数据库</h2>
+        </div>
+        <div class="view-tabs" role="tablist" aria-label="条目类型">
+          <button type="button" role="tab" class="view-tab is-active" data-kind="all" aria-selected="true">全部</button>
+          <button type="button" role="tab" class="view-tab" data-kind="ship" aria-selected="false">舰船</button>
+          <button type="button" role="tab" class="view-tab" data-kind="weapon" aria-selected="false">武器</button>
+          <button type="button" role="tab" class="view-tab" data-kind="aircraft" aria-selected="false">飞行器</button>
+          <button type="button" role="tab" class="view-tab" data-kind="map" aria-selected="false">地图</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-bar-label"><svg><use href="#i-filter"></use></svg> 筛选</div>
+        <label class="select-wrap">类型
+          <select id="typeFilter"><option value="">全部类型</option></select>
+        </label>
+        <label class="select-wrap">等级
+          <select id="tierFilter">
+            <option value="">全部等级</option>
+            <option value="I">I 级</option>
+            <option value="II">II 级</option>
+            <option value="III">III 级</option>
+          </select>
+        </label>
+        <label class="select-wrap">稀有度
+          <select id="rarityFilter">
+            <option value="">全部稀有度</option>
+            <option value="Common">普通 / Common</option>
+            <option value="Enhanced">强化 / Enhanced</option>
+            <option value="Rare">稀有 / Rare</option>
+            <option value="Epic">史诗 / Epic</option>
+            <option value="Legendary">传说 / Legendary</option>
+          </select>
+        </label>
+        <label class="select-wrap">获取方式
+          <select id="obtainFilter"><option value="">全部来源</option></select>
+        </label>
+        <label class="select-wrap">子类别
+          <select id="subcategoryFilter"><option value="">全部子类别</option></select>
+        </label>
+        <label class="select-wrap">目标
+          <select id="targetFilter"><option value="">全部目标</option></select>
+        </label>
+        <label class="select-wrap">控制
+          <select id="controlFilter"><option value="">全部控制</option></select>
+        </label>
+        <label class="select-wrap">国家
+          <select id="countryFilter"><option value="">全部国家</option></select>
+        </label>
+        <label class="new-filter"><input type="checkbox" id="newOnlyFilter"> 只看新品</label>
+        <label class="select-wrap">排序
+          <select id="sortFilter">
+            <option value="default">默认排序</option>
+            <option value="name">名称排序</option>
+            <option value="rarity">稀有度优先</option>
+            <option value="tier">等级优先</option>
+          </select>
+        </label>
+        <button class="filter-reset" id="resetFilters" type="button"><svg><use href="#i-reset"></use></svg> 重置</button>
+      </div>
+
+      <div class="result-bar">
+        <p class="result-count" id="resultCount" aria-live="polite">正在载入数据库…</p>
+        <div class="result-chips" id="resultChips"></div>
+        <div class="result-view" id="favHint" hidden><svg><use href="#i-star"></use></svg> 仅显示收藏</div>
+      </div>
+
+      <div class="catalog-loading" id="catalogLoading">
+        <div class="loading-radar"><span></span></div>
+        <p>正在接入 MW Stats 本地档案…</p>
+      </div>
+
+      <div class="card-grid" id="grid" aria-live="polite"></div>
+
+      <div class="empty-state" id="emptyState" hidden>
+        <div class="empty-glyph">00</div>
+        <h3>没有找到匹配条目</h3>
+        <p id="emptyHint">换一个名称，或者减少筛选条件再试一次。</p>
+        <div class="empty-actions">
+          <button type="button" class="button-primary" id="emptyReset">清除筛选</button>
+          <button type="button" class="button-ghost" data-q="新泽西">试试「新泽西」</button>
+        </div>
+      </div>
+
+      <div class="load-more-wrap">
+        <button type="button" class="load-more" id="loadMore" hidden>
+          展开更多条目 <span id="remainingCount"></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="about" id="about">
+      <div class="about-grid">
+        <div class="about-copy">
+          <p class="section-kicker">来源 / 方法</p>
+          <h2>数据从哪来？</h2>
+          <p>舰船、武器、图片与说明文字均来自 Modern Warships 数据站 <a href="https://mwstats.info/?lang=zh-hans" target="_blank" rel="noreferrer">MW Stats 中文版</a>。本站在本地保存了一份快照，用于快速检索与对比，不会向源站发送你的搜索词。</p>
+          <p>当前覆盖全部舰船、6 类可安装武器（导弹、舰炮、榴弹发射器、鱼雷、自动炮与防空系统）、飞行器，以及全部对战地图。中文名称、描述、优缺点与历史信息取自 MW Stats 中文版；源站标注为 AI 翻译的内容可能存在偏差。数据版权归 MW Stats 与游戏发行商所有，本项目仅作个人、非商业的资料查询用途。</p>
+          <div class="about-actions">
+            <a class="button-primary" href="https://mwstats.info/?lang=zh-hans" target="_blank" rel="noreferrer">访问 MW Stats 中文版 <svg><use href="#i-external"></use></svg></a>
+            <a class="button-ghost" href="#database">回到数据库</a>
+          </div>
+        </div>
+        <div class="source-card">
+          <div class="source-card-head"><svg><use href="#i-database"></use></svg> 数据快照 / SNAPSHOT</div>
+          <dl>
+            <div><dt>来源</dt><dd>MW Stats 中文版</dd></div>
+            <div><dt>同步时间</dt><dd id="metaDate">—</dd></div>
+            <div><dt>条目</dt><dd id="metaEntries">—</dd></div>
+            <div><dt>更新方式</dt><dd><code>npm run scrape</code></dd></div>
+            <div><dt>存储</dt><dd>本地 JSON + 图片</dd></div>
+          </dl>
+          <p class="source-note">发现新版本舰船？重新运行抓取脚本即可更新本地快照。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">MW<span>/</span>ARCHIVE</div>
+    <p>非官方本地数据库 · 数据 © MW Stats 与 Modern Warships</p>
+    <a href="https://mwstats.info/?lang=zh-hans" target="_blank" rel="noreferrer">MW Stats 中文版 <svg><use href="#i-external"></use></svg></a>
+  </footer>
+
+  <div id="detailRoot"></div>
+  <div id="shareRoot"></div>
+  <div id="compareRoot"></div>
+  <div class="compare-tray" id="compareTray" hidden>
+    <div class="compare-tray-head"><strong>对比栏</strong><span id="compareCount">0 / 4</span></div>
+    <div class="compare-tray-chips" id="compareChips"></div>
+    <div class="compare-tray-actions">
+      <button type="button" class="button-primary" id="compareOpen">开始对比</button>
+      <button type="button" class="button-ghost" id="compareClear">清空</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">这个本地图鉴需要 JavaScript 才能检索数据，请在浏览器中启用 JavaScript。</div>
+  </noscript>
+
+  <script src="assets/app.js?v=20261129-shipcompare" defer></script>
+</body>
+</html>

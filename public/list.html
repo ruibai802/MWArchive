@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>一键列表 · MW Archive</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/list.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><span></span></span>
+      <span class="brand-type">MW<span>/</span>ARCHIVE</span>
+      <span class="brand-sub">现代战舰本地图鉴</span>
+    </a>
+    <nav class="topnav">
+      <a href="index.html">数据库</a>
+      <a href="list.html" class="is-current">一键列表</a>
+    </nav>
+    <div class="top-actions">
+      <a class="icon-button" href="index.html" title="返回数据库">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5M10 7l-5 5 5 5"></path></svg>
+        <span class="icon-button-label">返回</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="list-page">
+    <section class="list-hero">
+      <p class="section-kicker">LIST BUILDER / EXPORT</p>
+      <h1>一键列表</h1>
+      <p>选择获取来源，立即生成可直接复制、下载的纯文本列表。</p>
+    </section>
+
+    <section class="list-panel">
+      <div class="list-controls">
+        <label class="select-wrap list-select">来源
+          <select id="sourceSelect"><option value="">选择来源</option></select>
+        </label>
+        <label class="select-wrap list-select">类型
+          <select id="kindSelect">
+            <option value="weapon">武器</option>
+            <option value="ship">舰船</option>
+            <option value="aircraft">飞行器</option>
+            <option value="all">全部</option>
+          </select>
+        </label>
+        <label class="select-wrap list-select">种类
+          <select id="typeSelect"><option value="">全部种类</option></select>
+        </label>
+        <label class="select-wrap list-select">排序
+          <select id="sortSelect">
+            <option value="name">名称排序</option>
+            <option value="rarity">稀有度优先</option>
+            <option value="tier">等级优先</option>
+          </select>
+        </label>
+        <button type="button" class="button-primary" id="copyList">
+          <svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+          复制列表
+        </button>
+        <button type="button" class="button-ghost" id="downloadList">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"></path></svg>
+          下载 TXT
+        </button>
+      </div>
+
+      <div class="list-meta">
+        <span id="listSummary">正在载入数据…</span>
+        <span id="listHint">每行一个名称，可直接粘贴到表格 / 文档 / 聊天窗口。</span>
+      </div>
+
+      <div class="list-output-wrap">
+        <pre class="list-output" id="listOutput" aria-live="polite"></pre>
+      </div>
+    </section>
+
+    <p class="list-source">数据来源：<a href="https://mwstats.info/?lang=zh-hans" target="_blank" rel="noreferrer">MW Stats 中文版</a> · 仅用于个人资料整理</p>
+  </main>
+
+  <script src="assets/list.js"></script>
+</body>
+</html>

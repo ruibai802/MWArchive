@@ -1,0 +1,21 @@
+{
+  "name": "mwarchive-local",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A local, dependency-free Modern Warships database for ships and weapons, sourced from mwstats.info.",
+  "scripts": {
+    "start": "node server.js --open",
+    "serve": "node server.js",
+    "scrape": "node scripts/scrape.js && node scripts/scrape-aircraft-maps.js && node scripts/localize-zh.js && node scripts/enrich-slots.js",
+    "scrape:fresh": "node scripts/scrape.js --fresh && node scripts/scrape-aircraft-maps.js --fresh && node scripts/localize-zh.js --force && node scripts/enrich-slots.js",
+    "aircraft": "node scripts/scrape-aircraft-maps.js && node scripts/localize-zh.js",
+    "localize": "node scripts/localize-zh.js",
+    "build-only": "node scripts/scrape.js --build-only --no-images",
+    "sync": "node scripts/sync.js",
+    "slots": "node scripts/enrich-slots.js",
+    "build": "node -e \"console.log('Static build ready: public/')\""
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "title": "现代战舰本地图鉴",
+  "source": "https://mwstats.info/",
+  "generatedAt": "2026-11-28T13:49:17.028Z",
+  "counts": {
+    "total": 1305,
+    "ships": 257,
+    "weapons": 801,
+    "aircraft": 233,
+    "maps": 14,
+    "byKind": {
+      "ship": 257,
+      "weapon": 801,
+      "aircraft": 233,
+      "map": 14
+    },
+    "byWeaponType": {
+      "missile-battery": 192,
+      "cannon": 173,
+      "grenade-launcher": 86,
+      "torpedo": 49,
+      "autocannon": 93,
+      "air-defence": 208
+    },
+    "byAircraftType": {
+      "fighter": 17,
+      "bomber": 32,
+      "drone": 34,
+      "helicopter": 74,
+      "strike-fighter": 76
+    },
+    "byRarity": {
+      "Common": 29,
+      "Enhanced": 57,
+      "Rare": 125,
+      "Epic": 680,
+      "Legendary": 400
+    },
+    "byTier": [
+      {
+        "tier": "I",
+        "count": 29
+      },
+      {
+        "tier": "II",
+        "count": 184
+      },
+      {
+        "tier": "III",
+        "count": 1078
+      }
+    ]
+  },
+  "note": "Data belongs to MW Stats and Modern Warships. For personal, non-commercial reference only.",
+  "language": "zh-hans",
+  "zh": {
+    "language": "zh-hans",
+    "source": "https://mwstats.info/",
+    "localizedAt": "2026-11-28T13:49:23.551Z",
+    "note": "部分中文文本由 MW Stats 提供，页面标注为 AI 翻译的内容可能存在偏差。"
+  },
+  "features": {
+    "aircraft": true,
+    "maps": true
+  }
+}
