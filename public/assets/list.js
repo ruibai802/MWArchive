@@ -15,6 +15,14 @@
     '排行榜': '排行榜',
   };
 
+  const TYPE_LABEL = {
+    'aircraft:strike-fighter': '战斗攻击机 / 战轰',
+    'aircraft:fighter': '战斗机 / 拦截机',
+    'aircraft:bomber': '轰炸机',
+    'aircraft:drone': '无人机',
+    'aircraft:helicopter': '直升机',
+  };
+
   const KIND_LABEL = {
     weapon: '武器',
     ship: '舰船',
@@ -25,6 +33,7 @@
   const sourceSelect = $('#sourceSelect');
   const kindSelect = $('#kindSelect');
   const typeSelect = $('#typeSelect');
+  const tierSelect = $('#tierSelect');
   const sortSelect = $('#sortSelect');
   const output = $('#listOutput');
   const summary = $('#listSummary');
@@ -55,6 +64,7 @@
     if (sourceSelect.value) params.set('source', sourceSelect.value);
     if (kindSelect.value && kindSelect.value !== 'weapon') params.set('kind', kindSelect.value);
     if (typeSelect.value) params.set('type', typeSelect.value);
+    if (tierSelect.value) params.set('tier', tierSelect.value);
     if (sortSelect.value && sortSelect.value !== 'name') params.set('sort', sortSelect.value);
     const query = params.toString();
     window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
@@ -66,7 +76,7 @@
     for (const item of items) {
       if (!item.typeSlug) continue;
       const value = `${item.kind}:${item.typeSlug}`;
-      if (!groups.has(value)) groups.set(value, { value, label: item.typeZh || item.typeSlug, kind: item.kind, count: 0 });
+      if (!groups.has(value)) groups.set(value, { value, label: TYPE_LABEL[value] || item.typeZh || item.typeSlug, kind: item.kind, count: 0 });
       groups.get(value).count += 1;
     }
     typeSelect.innerHTML = '<option value="">全部种类</option>';
@@ -114,11 +124,13 @@
     const source = sourceSelect.value;
     const kind = kindSelect.value;
     const type = typeSelect.value;
+    const tier = tierSelect.value;
     const sort = sortSelect.value;
     const allItems = catalog.items.filter((item) => item.kind !== 'map');
     let items = allItems.filter((item) => {
       if (kind !== 'all' && item.kind !== kind) return false;
       if (type && `${item.kind}:${item.typeSlug}` !== type) return false;
+      if (tier && item.tier !== tier) return false;
       if (!source) return false;
       return (item.obtain || []).includes(source);
     });
@@ -137,8 +149,9 @@
     output.classList.toggle('empty', currentNames.length === 0);
     const kindText = kind === 'all' ? '全部类型' : KIND_LABEL[kind];
     const typeLabel = typeSelect.selectedOptions[0]?.textContent?.replace(/\s*\(\d+\)$/, '') || '';
+    const tierText = tier ? ` · ${tier} 级` : '';
     summary.textContent = source
-      ? `${sourceLabel(source)} · ${kindText}${typeLabel ? ` · ${typeLabel}` : ''} · ${items.length} 条`
+      ? `${sourceLabel(source)} · ${kindText}${typeLabel ? ` · ${typeLabel}` : ''}${tierText} · ${items.length} 条`
       : '请选择一个获取来源';
     copyButton.disabled = !currentNames.length;
     downloadButton.disabled = !currentNames.length;
@@ -202,6 +215,8 @@
     if (requestedType && [...typeSelect.options].some((option) => option.value === requestedType)) typeSelect.value = requestedType;
     const requestedSort = params.get('sort');
     if (['name', 'rarity', 'tier'].includes(requestedSort)) sortSelect.value = requestedSort;
+    const requestedTier = params.get('tier');
+    if (['I', 'II', 'III'].includes(requestedTier)) tierSelect.value = requestedTier;
     const sourceAliases = { '黄金美金': '军火商店', '黄金': '军火商店', '美金': '军火商店' };
     const requestedSource = sourceAliases[params.get('source')] || params.get('source');
     sourceSelect.value = requestedSource && [...sourceSelect.options].some((option) => option.value === requestedSource)
@@ -216,6 +231,7 @@
     render();
   });
   typeSelect.addEventListener('change', render);
+  tierSelect.addEventListener('change', render);
   sortSelect.addEventListener('change', render);
   copyButton.addEventListener('click', copyText);
   downloadButton.addEventListener('click', downloadText);
