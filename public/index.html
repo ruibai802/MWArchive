@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark light">
-  <meta name="description" content="MW Stats 本地图鉴：输入中文名称，查询现代战舰的舰船、武器、飞行器与地图数据，并可生成分享数据图。">
-  <title>MW Archive · 现代战舰本地图鉴</title>
+  <meta name="description" content="Warship Armory（现代战舰图鉴）：输入中文名称，查询现代战舰的舰船、武器、飞行器与地图数据，并可生成分享数据图。">
+  <title>Warship Armory · 现代战舰图鉴</title>
   <script>
     (function () {
       try {
-        var saved = localStorage.getItem('mwarchive:theme');
+        var saved = localStorage.getItem('warshiparmory:theme') || localStorage.getItem('mwarchive:theme');
         if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
       } catch (e) {}
     })();
   </script>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/styles.css?v=20261129-lockedmounts">
+  <link rel="stylesheet" href="assets/styles.css?v=20261129-search">
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true">
@@ -43,10 +43,10 @@
   <div class="page-noise" aria-hidden="true"></div>
 
   <header class="topbar" id="topbar">
-    <a class="brand" href="#" aria-label="MW Archive 首页">
+    <a class="brand" href="#" aria-label="Warship Armory 首页">
       <span class="brand-mark"><span></span></span>
-      <span class="brand-type">MW<span>/</span>ARCHIVE</span>
-      <span class="brand-sub">现代战舰本地图鉴</span>
+      <span class="brand-type">WARSHIP<span>/</span>ARMORY</span>
+      <span class="brand-sub">现代战舰图鉴</span>
     </a>
     <nav class="topnav" aria-label="主导航">
       <a href="#database">数据库</a>
@@ -248,8 +248,9 @@
   </main>
 
   <footer class="site-footer">
-    <div class="footer-brand">MW<span>/</span>ARCHIVE</div>
+    <div class="footer-brand">WARSHIP<span>/</span>ARMORY</div>
     <p>非官方本地数据库 · 数据 © MW Stats 与 Modern Warships</p>
+    <p class="copyright">© 2026 Warship Armory · 现代战舰图鉴 · 非官方粉丝项目。游戏名称、舰船资料与图片版权归其各自权利人所有，仅用于个人非商业查询。</p>
     <a href="https://mwstats.info/?lang=zh-hans" target="_blank" rel="noreferrer">MW Stats 中文版 <svg><use href="#i-external"></use></svg></a>
   </footer>
 
@@ -270,6 +271,6 @@
     <div class="noscript">这个本地图鉴需要 JavaScript 才能检索数据，请在浏览器中启用 JavaScript。</div>
   </noscript>
 
-  <script src="assets/app.js?v=20261129-lockedmounts" defer></script>
+  <script src="assets/app.js?v=20261129-search" defer></script>
 </body>
 </html>

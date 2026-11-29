@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MW Archive · local Modern Warships database
+   Warship Armory · local Modern Warships database
    A dependency-free visual system: dark naval ops + archival paper light mode.
    ========================================================================== */
 
@@ -1756,6 +1756,7 @@ svg {
 }
 
 .site-footer {
+  flex-wrap: wrap;
   max-width: var(--max-w);
   margin: 0 auto;
   padding: 26px var(--page-x) 34px;
@@ -1796,6 +1797,17 @@ svg {
 
 .site-footer a:hover {
   color: var(--accent);
+}
+
+.site-footer .copyright {
+  flex-basis: 100%;
+  order: 99;
+  margin-top: 6px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1.7;
+  letter-spacing: 0.03em;
 }
 
 .site-footer svg {

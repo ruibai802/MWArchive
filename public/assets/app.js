@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MW Archive — local Modern Warships database
+   Warship Armory — local Modern Warships database
    Vanilla ES2020. No build step, no runtime dependencies.
    ========================================================================== */
 
@@ -10,8 +10,8 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
   const PAGE_SIZE = 36;
-  const FAV_KEY = 'mwarchive:favorites';
-  const THEME_KEY = 'mwarchive:theme';
+  const FAV_KEY = 'warshiparmory:favorites';
+  const THEME_KEY = 'warshiparmory:theme';
 
   const RARITY_CLASS = {
     Common: 'rarity-common',
@@ -147,6 +147,36 @@
     helicopter: '直升机',
     'strike-fighter': '战斗攻击机 / 战轰',
   };
+
+  const SEARCH_LEVEL_LABEL = {
+    exact: '精确匹配',
+    prefix: '前缀 / 编号',
+    contains: '包含 / 别名',
+    fuzzy: '近似 / 语义',
+  };
+
+  // Query-side synonym expansion keeps search forgiving without touching the
+  // identity of the underlying MW Stats records.
+  const SEARCH_SYNONYMS = {
+    '垂发': ['垂直发射系统', 'vls', 'mk41', 'mk-41'],
+    '垂发系统': ['垂发', '垂直发射系统', 'vls'],
+    'vls': ['垂发', '垂直发射系统', 'mk41'],
+    '垂直发射': ['垂发', '垂直发射系统', 'vls'],
+    '垂直发射系统': ['垂发', 'vls', 'mk41'],
+    '标准6': ['标准-6', 'sm-6', 'sm6', 'rim-174', 'rim174'],
+    '标准-6': ['标准6', 'sm-6', 'sm6', 'rim-174'],
+    'sm6': ['标准6', '标准-6', 'sm-6', 'rim-174'],
+    'sm-6': ['标准6', '标准-6', 'sm6', 'rim-174'],
+    '伯克': ['阿利伯克', '阿利·伯克', 'arleigh burke', 'boke'],
+    '阿利伯克': ['伯克', '阿利·伯克', 'arleigh burke'],
+    '阿利·伯克': ['伯克', '阿利伯克', 'arleigh burke'],
+    'boke': ['伯克', '阿利伯克', 'arleigh burke'],
+    'chuifa': ['垂发', '垂直发射系统', 'vls'],
+    'biaozhun6': ['标准6', '标准-6', 'sm-6', 'sm6'],
+    'mk41': ['mk-41', 'mark 41', '垂直发射系统'],
+    'mk-41': ['mk41', 'mark 41', '垂直发射系统'],
+  };
+
 
   const RARITY_COLOR = {
     Common: '#9ca9aa',
@@ -335,6 +365,7 @@
     control: '',
     newOnly: false,
     sort: 'default',
+    searchLevel: '',
     favOnly: false,
     limit: PAGE_SIZE,
     favorites: new Set(),
@@ -611,7 +642,7 @@
 
   function readFavorites() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(FAV_KEY) || '[]');
+      const parsed = JSON.parse(localStorage.getItem(FAV_KEY) || localStorage.getItem('mwarchive:favorites') || '[]');
       return new Set(Array.isArray(parsed) ? parsed : []);
     } catch {
       return new Set();
@@ -634,17 +665,13 @@
     return items.map((item, index) => {
       const title = displayName(item);
       const english = englishName(item);
-      const name = normalize(title);
-      const nameEn = normalize(english);
       const aliases = Array.isArray(item.aliases) ? item.aliases : [];
       const tierLabel = item.tier ? `${item.tier} 级` : '';
+      const searchTerms = [...new Set([title, english, item.name, item.nameZh, ...aliases].filter(Boolean))];
+      const terms = searchTerms.map((term) => ({ norm: normalize(term), compact: compact(term) }));
       const haystack = normalize([
-        title,
-        english,
-        item.name,
-        item.nameZh,
+        ...searchTerms,
         KIND_LABEL[item.kind],
-        ...aliases,
         item.country,
         item.countryZh,
         item.type,
@@ -664,69 +691,137 @@
       return {
         ...item,
         _index: index,
-        _name: name,
-        _nameEn: nameEn,
+        _name: normalize(title),
+        _nameEn: normalize(english),
         _compactName: compact(title),
         _compactNameEn: compact(english),
+        _searchTerms: terms,
         _aliases: aliases.map((alias) => ({ norm: normalize(alias), compact: compact(alias) })),
+        _pinyin: compact(item.searchPinyin || ''),
+        _pinyinInitials: compact(item.searchPinyinInitials || ''),
         _haystack: haystack,
       };
     });
   }
 
-  function scoreItem(item, query) {
-    const q = normalize(query);
-    const qCompact = q.replace(/\s+/g, '');
-    if (!q) return 0;
-
-    let score = 0;
-    const name = item._name;
-    const compactName = item._compactName;
-
-    if (name === q) score = 1400;
-    else if (name.startsWith(q)) score = 1050;
-    else if (name.includes(q)) score = 720;
-
-    if (item._nameEn && item._nameEn !== name) {
-      if (item._nameEn === q) score = Math.max(score, 1340);
-      else if (item._nameEn.startsWith(q)) score = Math.max(score, 980);
-      else if (item._nameEn.includes(q)) score = Math.max(score, 700);
+  function queryVariants(rawQuery) {
+    const base = normalize(rawQuery);
+    if (!base) return [];
+    const values = new Set([base, compact(base)]);
+    const add = (value) => {
+      const norm = normalize(value);
+      if (norm) {
+        values.add(norm);
+        values.add(compact(norm));
+      }
+    };
+    for (const [key, expansions] of Object.entries(SEARCH_SYNONYMS)) {
+      const normKey = normalize(key);
+      if (base === normKey || base.includes(normKey) || compact(base).includes(compact(normKey))) {
+        for (const expansion of expansions) add(expansion);
+      }
     }
+    const pinyinQuery = compact(base);
+    const pinyinAliases = { boke: '伯克', chuifa: '垂发', biaozhun6: '标准6' };
+    if (pinyinAliases[pinyinQuery]) add(pinyinAliases[pinyinQuery]);
+    return [...values].filter(Boolean);
+  }
 
-    for (const alias of item._aliases) {
-      if (alias.norm === q) score = Math.max(score, 1320);
-      else if (alias.norm.startsWith(q)) score = Math.max(score, 960);
-      else if (alias.norm.includes(q)) score = Math.max(score, 680);
+  function editDistance(a, b, limit = 2) {
+    a = String(a || '');
+    b = String(b || '');
+    if (Math.abs(a.length - b.length) > limit) return limit + 1;
+    const rows = Array.from({ length: a.length + 1 }, (_, index) => index);
+    for (let j = 1; j <= b.length; j += 1) {
+      let previous = rows[0];
+      rows[0] = j;
+      for (let i = 1; i <= a.length; i += 1) {
+        const old = rows[i];
+        rows[i] = Math.min(
+          rows[i] + 1,
+          rows[i - 1] + 1,
+          previous + (a[i - 1] === b[j - 1] ? 0 : 1)
+        );
+        previous = old;
+      }
     }
+    return rows[a.length];
+  }
 
-    if (!score && qCompact.length >= 2) {
-      if (compactName === qCompact) score = 1200;
-      else if (compactName.startsWith(qCompact)) score = 900;
-      else if (compactName.includes(qCompact)) score = 620;
-      else if (item._compactNameEn && item._compactNameEn.includes(qCompact)) score = 610;
-      else {
-        for (const alias of item._aliases) {
-          if (alias.compact && alias.compact.includes(qCompact)) {
-            score = Math.max(score, 580);
-            break;
+  function searchCatalog(items, rawQuery) {
+    const variants = queryVariants(rawQuery);
+    if (!variants.length) return { items: [], level: '' };
+    const normalVariants = [...new Set(variants.map((value) => normalize(value)).filter(Boolean))];
+    const compactVariants = [...new Set(variants.map((value) => compact(value)).filter(Boolean))];
+    const baseNormal = normalize(rawQuery);
+    const baseCompact = compact(rawQuery);
+    const exact = [];
+    const prefix = [];
+    const contains = [];
+    const fuzzy = [];
+
+    for (const item of items) {
+      let exactRank = 0;
+      let prefixRank = Infinity;
+      let containsRank = Infinity;
+      const terms = item._searchTerms || [];
+      for (const term of terms) {
+        if (normalVariants.includes(term.norm) || compactVariants.includes(term.compact)) {
+          exactRank = Math.max(exactRank, term.norm.length);
+          continue;
+        }
+        if ((baseNormal && term.norm.startsWith(baseNormal)) || (baseCompact && term.compact.startsWith(baseCompact))) {
+          prefixRank = Math.min(prefixRank, term.norm.length || 999);
+        }
+        if (normalVariants.some((value) => term.norm.includes(value)) || compactVariants.some((value) => term.compact.includes(value))) {
+          containsRank = Math.min(containsRank, Math.max(1, term.norm.indexOf(normalVariants[0]) + 1));
+        }
+      }
+      if (item._pinyin || item._pinyinInitials) {
+        if (compactVariants.some((value) => item._pinyin === value || item._pinyinInitials === value)) {
+          // A pinyin spelling alone is a very strong alias-level match.
+          exactRank = Math.max(exactRank, 8);
+        } else if ((baseCompact && item._pinyin.startsWith(baseCompact)) || (baseCompact && item._pinyinInitials.startsWith(baseCompact))) {
+          prefixRank = Math.min(prefixRank, 30);
+        } else if (compactVariants.some((value) => item._pinyin.includes(value) || item._pinyinInitials.includes(value))) {
+          containsRank = Math.min(containsRank, 30);
+        }
+      }
+      if (exactRank) {
+        exact.push({ item, rank: exactRank });
+        continue;
+      }
+      if (prefixRank < Infinity) {
+        prefix.push({ item, rank: prefixRank });
+        continue;
+      }
+      if (containsRank < Infinity) {
+        contains.push({ item, rank: containsRank });
+        continue;
+      }
+      if (normalVariants.length) {
+        let distance = 99;
+        const allTerms = [...terms.map((term) => term.compact), item._pinyin, item._pinyinInitials].filter(Boolean);
+        for (const value of compactVariants) {
+          if (value.length < 2) continue;
+          const limit = value.length <= 4 ? 1 : 2;
+          for (const term of allTerms) {
+            const d = editDistance(value, term, limit);
+            if (d < distance && d <= limit) distance = d;
           }
         }
+        if (distance < 99) fuzzy.push({ item, rank: distance });
       }
     }
 
-    const tokens = q.split(' ').filter(Boolean);
-    const allTokens = tokens.every((token) => item._haystack.includes(token));
-    if (!score && allTokens) {
-      score = 280;
-      if (tokens.length > 1) score += 40;
-    }
-    if (!score && !allTokens) return 0;
-
-    // Exact hull-number or type matches should still beat generic text.
-    if (item.typeZh && q === normalize(item.typeZh)) score += 60;
-    if (item.countryZh && q === normalize(item.countryZh)) score += 30;
-    return score;
+    const pick = (rows) => rows.sort((a, b) => a.rank - b.rank || a.item._index - b.item._index).map((row) => row.item);
+    if (exact.length) return { items: pick(exact), level: 'exact' };
+    if (prefix.length) return { items: pick(prefix), level: 'prefix' };
+    if (contains.length) return { items: pick(contains), level: 'contains' };
+    if (fuzzy.length) return { items: pick(fuzzy).slice(0, 80), level: 'fuzzy' };
+    return { items: [], level: '' };
   }
+
 
   /* ------------------------------------------------------------------------
      Filters and URL state
@@ -828,6 +923,7 @@
     state.control = '';
     state.newOnly = false;
     state.sort = 'default';
+    state.searchLevel = '';
     state.favOnly = false;
     state.limit = PAGE_SIZE;
 
@@ -1016,13 +1112,11 @@
     if (state.favOnly) items = items.filter((item) => state.favorites.has(item.key));
 
     if (query) {
-      const scored = [];
-      for (const item of items) {
-        const score = scoreItem(item, query);
-        if (score > 0) scored.push({ item, score });
-      }
-      scored.sort((a, b) => b.score - a.score || a.item._index - b.item._index);
-      items = scored.map((entry) => entry.item);
+      const result = searchCatalog(items, query);
+      items = result.items;
+      state.searchLevel = result.level;
+    } else {
+      state.searchLevel = '';
     }
 
     if (state.sort === 'name') {
@@ -1050,7 +1144,9 @@
     const weapons = state.filtered.filter((item) => item.kind === 'weapon').length;
     const aircraft = state.filtered.filter((item) => item.kind === 'aircraft').length;
     const maps = state.filtered.filter((item) => item.kind === 'map').length;
-    const queryLabel = state.q.trim() ? `“${escapeHtml(state.q.trim())}” · ` : '';
+    const queryLabel = state.q.trim()
+      ? `“${escapeHtml(state.q.trim())}”${state.searchLevel ? ` · ${SEARCH_LEVEL_LABEL[state.searchLevel]}` : ''} · `
+      : '';
     els.resultCount.innerHTML = `${queryLabel}<strong>${total}</strong> 条结果 <span class="count-sep">/</span> 舰船 ${ships} · 武器 ${weapons} · 飞行器 ${aircraft} · 地图 ${maps}`;
     els.favHint.hidden = !state.favOnly;
     if (state.favOnly) {
@@ -2083,10 +2179,10 @@
     ctx.fillText('M', 73, 64);
     ctx.fillStyle = ink;
     ctx.font = `700 20px ${SHARE_FONT}`;
-    ctx.fillText('MW / ARCHIVE', 108, 64);
+    ctx.fillText('WARSHIP / ARMORY', 108, 64);
     ctx.fillStyle = muted;
     ctx.font = `10px ${SHARE_MONO}`;
-    ctx.fillText('MODERN WARSHIPS / 作战档案', 108, 80);
+    ctx.fillText('MODERN WARSHIPS / 现代战舰图鉴', 108, 80);
     ctx.textAlign = 'right';
     ctx.fillStyle = faint;
     ctx.fillText('ARCHIVE SYSTEM / LOCAL', W - 64, 52);
@@ -2452,7 +2548,7 @@
     ctx.textAlign = 'right';
     ctx.fillStyle = ink;
     ctx.font = `700 13px ${SHARE_FONT}`;
-    ctx.fillText('MW / ARCHIVE', W - 64, footerTop + 30);
+    ctx.fillText('WARSHIP / ARMORY', W - 64, footerTop + 30);
     ctx.fillStyle = faint;
     ctx.font = `9px ${SHARE_MONO}`;
     ctx.fillText('LOCAL DATABASE', W - 64, footerTop + 46);
@@ -2514,7 +2610,7 @@
       const download = $('[data-share-download]', els.shareRoot);
       if (download) {
         download.href = url;
-        download.download = `${String(displayName(item)).replace(/[\\/:*?"<>|]/g, '_')}-MWARCHIVE.png`;
+        download.download = `${String(displayName(item)).replace(/[\\/:*?"<>|]/g, '_')}-WarshipArmory.png`;
         download.hidden = false;
       }
       const copy = $('[data-share-copy]', els.shareRoot);

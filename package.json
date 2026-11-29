@@ -1,22 +1,26 @@
 {
-  "name": "mwarchive-local",
+  "name": "warship-armory",
   "version": "1.0.0",
   "private": true,
-  "description": "A local, dependency-free Modern Warships database for ships and weapons, sourced from mwstats.info.",
+  "description": "Warship Armory (现代战舰图鉴): a local, dependency-free Modern Warships database sourced from mwstats.info.",
   "scripts": {
     "start": "node server.js --open",
     "serve": "node server.js",
-    "scrape": "node scripts/scrape.js && node scripts/scrape-aircraft-maps.js && node scripts/localize-zh.js && node scripts/enrich-slots.js && node scripts/add-locked-modules.js",
-    "scrape:fresh": "node scripts/scrape.js --fresh && node scripts/scrape-aircraft-maps.js --fresh && node scripts/localize-zh.js --force && node scripts/enrich-slots.js && node scripts/add-locked-modules.js",
+    "scrape": "node scripts/scrape.js && node scripts/scrape-aircraft-maps.js && node scripts/localize-zh.js && node scripts/enrich-slots.js && node scripts/add-locked-modules.js && node scripts/enrich-pinyin.js",
+    "scrape:fresh": "node scripts/scrape.js --fresh && node scripts/scrape-aircraft-maps.js --fresh && node scripts/localize-zh.js --force && node scripts/enrich-slots.js && node scripts/add-locked-modules.js && node scripts/enrich-pinyin.js",
     "aircraft": "node scripts/scrape-aircraft-maps.js && node scripts/localize-zh.js",
     "localize": "node scripts/localize-zh.js",
     "build-only": "node scripts/scrape.js --build-only --no-images",
     "sync": "node scripts/sync.js",
     "slots": "node scripts/enrich-slots.js",
     "build": "node -e \"console.log('Static build ready: public/')\"",
-    "locked": "node scripts/add-locked-modules.js"
+    "locked": "node scripts/add-locked-modules.js",
+    "pinyin": "node scripts/enrich-pinyin.js"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "pinyin-pro": "^3.29.5"
   }
 }

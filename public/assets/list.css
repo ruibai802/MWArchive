@@ -108,6 +108,15 @@
   cursor: not-allowed;
 }
 
+.list-copyright {
+  margin: 8px 0 0;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1.7;
+  letter-spacing: 0.03em;
+}
+
 .list-source {
   margin: 20px 0 0;
   color: var(--faint);

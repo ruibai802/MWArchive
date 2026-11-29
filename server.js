@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Minimal static server for MW Archive.
+ * Minimal static server for Warship Armory.
  * Node 18+, no dependencies.
  *
  *   node server.js            start at http://127.0.0.1:4317
@@ -328,7 +328,7 @@ function listen(port) {
   });
 
   const shutdown = () => {
-    console.log('\n  Stopping MW Archive server...');
+    console.log('\n  Stopping Warship Armory server...');
     if (syncState.child) syncState.child.kill('SIGTERM');
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 1200).unref();

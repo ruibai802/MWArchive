@@ -17,6 +17,7 @@ const stages = [
   ['中文详情', 'localize-zh.js'],
   ['武器槽位', 'enrich-slots.js'],
   ['锁定模块', 'add-locked-modules.js'],
+  ['拼音索引', 'enrich-pinyin.js'],
 ];
 
 let current = null;
