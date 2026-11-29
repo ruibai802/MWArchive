@@ -1369,25 +1369,35 @@
   }
 
   function equippedSection(item) {
-    if (item.kind !== 'weapon' || !Array.isArray(item.equippedOn) || !item.equippedOn.length) return '';
+    if (item.kind !== 'weapon') return '';
+    const groups = [
+      { label: '舰船', suffix: '艘', items: (item.equippedOn || []).filter((entry) => entry.locked) },
+      { label: '飞行器', suffix: '架', items: (item.equippedOnAircraft || []).filter((entry) => entry.locked) },
+    ].filter((group) => group.items.length);
+    if (!groups.length) return '';
     return `
       <section class="detail-section">
         <div class="detail-section-head">
-          <h3>装配舰船</h3>
-          <span class="section-label">${item.equippedOn.length} 艘舰船装配此武器</span>
+          <h3>锁定装配</h3>
+          <span class="section-label">仅显示锁定槽位</span>
         </div>
-        <div class="equipped-grid">
-          ${item.equippedOn.map((entry) => `
-            <button type="button" class="equipped-card" data-equipped-key="${escapeHtml(entry.key)}">
-              <span class="equipped-card-name">${escapeHtml(entry.nameZh || entry.name)}</span>
-              <span class="equipped-card-meta">
-                <span>槽位 ${entry.slots.join(' / ')}</span>
-                <span>×${entry.count || 1}</span>
-                <span class="${entry.locked ? 'is-locked' : 'is-open'}">${entry.locked ? '锁定' : '可替换'}</span>
-              </span>
-            </button>
-          `).join('')}
-        </div>
+        ${groups.map((group) => `
+          <div class="equipped-group">
+            <div class="equipped-group-head">${group.label}<span>${group.items.length} ${group.suffix}</span></div>
+            <div class="equipped-grid">
+              ${group.items.map((entry) => `
+                <button type="button" class="equipped-card" data-equipped-key="${escapeHtml(entry.key)}">
+                  <span class="equipped-card-name">${escapeHtml(entry.nameZh || entry.name)}</span>
+                  <span class="equipped-card-meta">
+                    <span>槽位 ${entry.slots.join(' / ')}</span>
+                    <span>×${entry.count || 1}</span>
+                    <span class="is-locked">锁定</span>
+                  </span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('')}
       </section>
     `;
   }
@@ -1999,9 +2009,14 @@
       ? 60 + loadoutRows.reduce((sum, row) => sum + row.height, 0) + 16
       : (infoRows.length ? 186 : 120);
     const acquisitionStart = loadoutStart + loadoutHeight + 16;
-    const equipped = item.kind === 'weapon' ? (item.equippedOn || []) : [];
-    const equippedRows = Math.ceil(equipped.length / 2);
-    const equippedHeight = equipped.length ? 50 + equippedRows * 24 : 0;
+    const equippedGroups = item.kind === 'weapon'
+      ? [
+          { label: '舰船', suffix: '艘', items: (item.equippedOn || []).filter((entry) => entry.locked) },
+          { label: '飞行器', suffix: '架', items: (item.equippedOnAircraft || []).filter((entry) => entry.locked) },
+        ].filter((group) => group.items.length)
+      : [];
+    const equippedRows = equippedGroups.reduce((sum, group) => sum + Math.ceil(group.items.length / 2), 0);
+    const equippedHeight = equippedGroups.length ? 34 + equippedGroups.length * 20 + equippedRows * 24 + (equippedGroups.length - 1) * 8 : 0;
     const H = Math.max(1680, acquisitionStart + 220 + equippedHeight);
 
     const canvas = document.createElement('canvas');
@@ -2387,30 +2402,38 @@
     ctx.font = `10px ${SHARE_FONT}`;
     ctx.fillText('活动与售卖渠道可能随版本调整，以游戏内开放情况为准。', 64, acqY + 76);
 
-    if (equipped.length) {
+    if (equippedGroups.length) {
       const equippedTop = acqY + 100;
       ctx.fillStyle = purple;
       ctx.font = `700 18px ${SHARE_FONT}`;
       ctx.fillText('05', 64, equippedTop);
       ctx.fillStyle = ink;
-      ctx.fillText('装配舰船', 98, equippedTop);
+      ctx.fillText('锁定装配', 98, equippedTop);
       ctx.fillStyle = faint;
       ctx.font = `9px ${SHARE_MONO}`;
-      ctx.fillText('EQUIPPED ON / SHIP LOADOUT', 98, equippedTop + 15);
+      ctx.fillText('LOCKED MOUNTS / SHIP + AIRCRAFT', 98, equippedTop + 15);
       const equippedColW = (W - 128 - 24) / 2;
-      equipped.forEach((entry, index) => {
-        const col = index % 2;
-        const row = Math.floor(index / 2);
-        const x = 64 + col * (equippedColW + 24);
-        const y = equippedTop + 38 + row * 24;
-        ctx.fillStyle = ink;
-        ctx.font = `600 13px ${SHARE_FONT}`;
-        ctx.fillText(truncateCanvasText(ctx, entry.nameZh || entry.name, equippedColW - 46), x, y);
-        ctx.textAlign = 'right';
-        ctx.fillStyle = faint;
-        ctx.font = `10px ${SHARE_MONO}`;
-        ctx.fillText(`×${entry.count || 1}`, x + equippedColW, y);
-        ctx.textAlign = 'left';
+      let cursorY = equippedTop + 38;
+      equippedGroups.forEach((group) => {
+        ctx.fillStyle = muted;
+        ctx.font = `600 9px ${SHARE_MONO}`;
+        ctx.fillText(`${group.label} / ${group.items.length} ${group.suffix}`, 64, cursorY);
+        cursorY += 20;
+        group.items.forEach((entry, index) => {
+          const col = index % 2;
+          const row = Math.floor(index / 2);
+          const x = 64 + col * (equippedColW + 24);
+          const y = cursorY + row * 24;
+          ctx.fillStyle = ink;
+          ctx.font = `600 13px ${SHARE_FONT}`;
+          ctx.fillText(truncateCanvasText(ctx, entry.nameZh || entry.name, equippedColW - 46), x, y);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = faint;
+          ctx.font = `10px ${SHARE_MONO}`;
+          ctx.fillText(`×${entry.count || 1}`, x + equippedColW, y);
+          ctx.textAlign = 'left';
+        });
+        cursorY += Math.ceil(group.items.length / 2) * 24 + 8;
       });
     }
 

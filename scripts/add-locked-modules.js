@@ -124,24 +124,37 @@ function recalcCounts(items) {
 
 function buildEquippedIndex(items) {
   const weapons = new Map(items.filter((item) => item.kind === 'weapon').map((item) => [item.key, item]));
-  for (const weapon of weapons.values()) weapon.equippedOn = [];
+  for (const weapon of weapons.values()) {
+    weapon.equippedOn = [];
+    weapon.equippedOnAircraft = [];
+  }
+  const addMount = (list, owner, slot) => {
+    if (!slot.locked) return;
+    let entry = list.find((row) => row.key === owner.key);
+    if (!entry) {
+      entry = { key: owner.key, name: owner.name, nameZh: owner.nameZh || owner.name, slots: [], count: 0, locked: true };
+      list.push(entry);
+    }
+    entry.slots.push(slot.slot);
+    entry.count += slot.count || 1;
+  };
   for (const ship of items.filter((item) => item.kind === 'ship')) {
     for (const slot of ship.moduleSlots || []) {
       const weapon = weapons.get(slot.key);
-      if (!weapon) continue;
-      let entry = weapon.equippedOn.find((row) => row.key === ship.key);
-      if (!entry) {
-        entry = { key: ship.key, name: ship.name, nameZh: ship.nameZh || ship.name, slots: [], count: 0, locked: true };
-        weapon.equippedOn.push(entry);
-      }
-      entry.slots.push(slot.slot);
-      entry.count += slot.count || 1;
-      entry.locked = entry.locked && Boolean(slot.locked);
+      if (weapon) addMount(weapon.equippedOn, ship, slot);
+    }
+  }
+  for (const aircraft of items.filter((item) => item.kind === 'aircraft')) {
+    for (const slot of aircraft.moduleSlots || []) {
+      const weapon = weapons.get(slot.key);
+      if (weapon) addMount(weapon.equippedOnAircraft, aircraft, slot);
     }
   }
   for (const weapon of weapons.values()) {
     weapon.equippedOn.sort((a, b) => (a.nameZh || a.name).localeCompare(b.nameZh || b.name, 'zh-CN'));
+    weapon.equippedOnAircraft.sort((a, b) => (a.nameZh || a.name).localeCompare(b.nameZh || b.name, 'zh-CN'));
     weapon.equippedOnCount = weapon.equippedOn.length;
+    weapon.equippedOnAircraftCount = weapon.equippedOnAircraft.length;
   }
 }
 
