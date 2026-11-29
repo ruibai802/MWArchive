@@ -223,15 +223,16 @@ MW STRAT本地查询/
 
 ---
 
-## Cloudflare Pages 部署
+## Cloudflare Worker 部署
 
-仓库已经包含 Cloudflare Pages 配置：
+仓库已经包含 Cloudflare Worker 静态资源配置：
 
-- 构建命令：`npm run build`
-- 输出目录：`public`
-- `functions/api/sync*` 在云端返回只读状态，抓取同步只在本地可用
+- 部署命令：`npx wrangler deploy`
+- 静态资源目录：`public`
+- Worker 入口：`src/worker.js`
+- `/api/sync*` 在云端返回只读状态，抓取同步只在本地可用
 
-将 GitHub 仓库连接到 Cloudflare Pages 后，每次推送到 `main` 即可自动构建；如使用 Wrangler 直传，项目名示例为 `mw-strat-archive`。
+推送到 `main` 后，Cloudflare 的构建命令使用 `npx wrangler deploy` 即可；项目名示例为 `mw-strat-archive`。
 
 ## 声明
 
