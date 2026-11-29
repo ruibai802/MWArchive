@@ -138,24 +138,8 @@ async function main() {
   const weapons = catalog.items.filter((item) => item.kind === 'weapon');
   const weaponByUrl = new Map();
   for (const item of weapons) weaponByUrl.set(baseUrl(item.url), item);
-  const normalizeModuleName = (value) => String(value || '')
-    .replace(/^\[[^\]]+\]\s*/, '')
-    .replace(/[\s\-_.,，。:：/\\'"“”‘’()（）\[\]]/g, '')
-    .toLowerCase();
-  const weaponByName = new Map();
-  const aircraftByName = new Map();
-  for (const item of weapons) {
-    if (item.name) weaponByName.set(normalizeModuleName(item.name), item);
-    if (item.nameZh) weaponByName.set(normalizeModuleName(item.nameZh), item);
-  }
-  for (const item of aircraft) {
-    if (item.name) aircraftByName.set(normalizeModuleName(item.name), item);
-    if (item.nameZh) aircraftByName.set(normalizeModuleName(item.nameZh), item);
-  }
   const linkModule = (module) => {
-    const linked = weaponByUrl.get(baseUrl(module.url)) || aircraftByUrl.get(baseUrl(module.url))
-      || weaponByName.get(normalizeModuleName(module.nameZh || module.name))
-      || aircraftByName.get(normalizeModuleName(module.nameZh || module.name));
+    const linked = weaponByUrl.get(baseUrl(module.url)) || aircraftByUrl.get(baseUrl(module.url));
     if (!linked) return module;
     return {
       ...module,
@@ -170,10 +154,12 @@ async function main() {
 
   // Aircraft already keep their full slot list in `modules`; add a numbered copy.
   for (const item of aircraft) {
-    item.moduleSlots = (item.modules || []).map((module, index) => ({
-      ...linkModule(module),
-      slot: index + 1,
-    }));
+    item.moduleSlots = (item.modules || []).map((module, index) => {
+      const exact = weaponByUrl.get(baseUrl(module.url)) || aircraftByUrl.get(baseUrl(module.url));
+      const copy = { ...module };
+      if (!exact) delete copy.key;
+      return { ...linkModule(copy), slot: index + 1 };
+    });
   }
 
   let cursor = 0;
@@ -199,6 +185,8 @@ async function main() {
         }
         // Attach local catalog keys, then aircraft sub-loadouts.
         for (const slot of slots) {
+          const exact = weaponByUrl.get(baseUrl(slot.url)) || aircraftByUrl.get(baseUrl(slot.url));
+          if (!exact) delete slot.key;
           Object.assign(slot, linkModule(slot));
           const linked = aircraftByUrl.get(slot.url);
           if (linked) {

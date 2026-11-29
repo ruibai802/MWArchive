@@ -710,31 +710,19 @@ function calculateCounts(items) {
 }
 
 function buildCatalog(ships, allWeapons) {
-  // Ship-specific variants often mirror a listed module. Prefer the listed
-  // record, but remap the variant URL so the ship's module button still works.
-  const weaponSig = (item) => `${item.name.toLowerCase()}|${item.typeSlug}`;
-  const listedBySig = new Map();
-  for (const item of allWeapons) {
-    if (!item.variant) listedBySig.set(weaponSig(item), item);
-  }
-  const keptBySig = new Map();
+  // Keep every MW Stats module URL as a distinct record. Names can repeat
+  // between an obtainable module and a ship/aircraft-exclusive variant.
   const weapons = [];
   const moduleByUrl = new Map();
   for (const item of allWeapons) {
-    const sig = weaponSig(item);
-    let keep = item;
-    if (item.variant && listedBySig.has(sig)) keep = listedBySig.get(sig);
-    if (keptBySig.has(sig)) keep = keptBySig.get(sig);
-    if (!keptBySig.has(sig)) {
-      keptBySig.set(sig, keep);
-      weapons.push(keep);
+    const url = item.url.replace(/\/$/, '');
+    if (!moduleByUrl.has(url)) {
+      weapons.push(item);
+      moduleByUrl.set(url, item);
     }
-    moduleByUrl.set(item.url.replace(/\/$/, ''), keep);
   }
 
   const items = [...ships, ...weapons];
-  const moduleByName = new Map();
-  for (const weapon of weapons) moduleByName.set(`${weapon.name.toLowerCase()}|${weapon.typeSlug}`, weapon);
   for (const item of items) {
     item.key = `${item.kind === 'ship' ? 's' : 'w'}-${item.id}`;
   }
@@ -752,7 +740,7 @@ function buildCatalog(ships, allWeapons) {
       }
     }
     ship.modules = [...merged.values()].map((module) => {
-      const match = moduleByUrl.get(module.url.replace(/\/$/, '')) || moduleByName.get(`${module.name.toLowerCase()}|${module.category}`);
+      const match = moduleByUrl.get(module.url.replace(/\/$/, ''));
       return {
         ...module,
         key: match ? match.key : (module.key || null),
