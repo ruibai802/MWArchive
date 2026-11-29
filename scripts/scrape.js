@@ -58,6 +58,7 @@ const WEAPON_TYPE = {
   torpedo: { zh: '鱼雷', en: 'Torpedo', short: 'TR' },
   autocannon: { zh: '自动炮', en: 'Autocannon', short: 'AC' },
   'air-defence': { zh: '防空', en: 'Air defence', short: 'AD' },
+  'aircraft-weapon': { zh: '飞行器武器', en: 'Aircraft weapon', short: 'AW' },
 };
 
 const ALIAS_LOOKUP = new Map(
@@ -881,7 +882,11 @@ async function main() {
   log(`Done: ${catalog.meta.counts.ships} ships, ${catalog.meta.counts.weapons} weapons.`);
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { parseWeaponDetail, extractTitle, extractImage, normalizeStats };

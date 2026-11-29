@@ -136,7 +136,7 @@
   ];
 
   const WEAPON_TYPE_ORDER = [
-    'missile-battery', 'cannon', 'grenade-launcher', 'torpedo', 'autocannon', 'air-defence',
+    'missile-battery', 'cannon', 'grenade-launcher', 'torpedo', 'autocannon', 'air-defence', 'aircraft-weapon',
   ];
 
   const AIRCRAFT_TYPE_ORDER = ['fighter', 'bomber', 'drone', 'helicopter', 'strike-fighter'];
@@ -145,7 +145,7 @@
     bomber: '轰炸机',
     drone: '无人机',
     helicopter: '直升机',
-    'strike-fighter': '攻击机',
+    'strike-fighter': '战斗攻击机 / 战轰',
   };
 
   const RARITY_COLOR = {
@@ -163,6 +163,7 @@
     torpedo: '鱼雷',
     autocannon: '自动炮',
     'air-defence': '防空',
+    'aircraft-weapon': '飞行器武器',
   };
 
   const SHIP_STAT_LABELS = {
@@ -1367,6 +1368,30 @@
     `;
   }
 
+  function equippedSection(item) {
+    if (item.kind !== 'weapon' || !Array.isArray(item.equippedOn) || !item.equippedOn.length) return '';
+    return `
+      <section class="detail-section">
+        <div class="detail-section-head">
+          <h3>装配舰船</h3>
+          <span class="section-label">${item.equippedOn.length} 艘舰船装配此武器</span>
+        </div>
+        <div class="equipped-grid">
+          ${item.equippedOn.map((entry) => `
+            <button type="button" class="equipped-card" data-equipped-key="${escapeHtml(entry.key)}">
+              <span class="equipped-card-name">${escapeHtml(entry.nameZh || entry.name)}</span>
+              <span class="equipped-card-meta">
+                <span>槽位 ${entry.slots.join(' / ')}</span>
+                <span>×${entry.count || 1}</span>
+                <span class="${entry.locked ? 'is-locked' : 'is-open'}">${entry.locked ? '锁定' : '可替换'}</span>
+              </span>
+            </button>
+          `).join('')}
+        </div>
+      </section>
+    `;
+  }
+
   function prosConsSection(item) {
     const pros = itemPros(item);
     const cons = itemCons(item);
@@ -1550,6 +1575,7 @@
             ` : ''}
 
             ${modulesSection(item)}
+            ${equippedSection(item)}
             ${mapGallerySection(item)}
             ${prosConsSection(item)}
             ${historySection(item)}
@@ -1652,6 +1678,44 @@
     ctx.fillStyle = color;
     lines.forEach((entry, index) => ctx.fillText(entry, x, y + index * lineHeight));
     return lines.length;
+  }
+
+  function wrapAllText(ctx, text, maxWidth) {
+    const chars = Array.from(String(text || '').replace(/\s+/g, ' ').trim());
+    const lines = [];
+    let line = '';
+    for (const char of chars) {
+      const next = line + char;
+      if (ctx.measureText(next).width > maxWidth && line) {
+        lines.push(line);
+        line = char;
+      } else {
+        line = next;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function drawFittedDescription(ctx, text, x, y, maxWidth, maxHeight, color) {
+    let chosenSize = 8;
+    let chosenLines = [];
+    let chosenLineHeight = 13;
+    for (let size = 17; size >= 8; size -= 1) {
+      const lineHeight = Math.max(12, Math.round(size * 1.55));
+      ctx.font = `${size}px ${SHARE_FONT}`;
+      const lines = wrapAllText(ctx, text, maxWidth);
+      if (lines.length * lineHeight <= maxHeight || size === 8) {
+        chosenSize = size;
+        chosenLines = lines;
+        chosenLineHeight = lineHeight;
+        break;
+      }
+    }
+    ctx.fillStyle = color;
+    ctx.font = `${chosenSize}px ${SHARE_FONT}`;
+    chosenLines.forEach((line, index) => ctx.fillText(line, x, y + index * chosenLineHeight));
+    return chosenLines.length;
   }
 
   function sharePalette(item) {
@@ -1935,7 +1999,10 @@
       ? 60 + loadoutRows.reduce((sum, row) => sum + row.height, 0) + 16
       : (infoRows.length ? 186 : 120);
     const acquisitionStart = loadoutStart + loadoutHeight + 16;
-    const H = Math.max(1680, acquisitionStart + 220);
+    const equipped = item.kind === 'weapon' ? (item.equippedOn || []) : [];
+    const equippedRows = Math.ceil(equipped.length / 2);
+    const equippedHeight = equipped.length ? 50 + equippedRows * 24 : 0;
+    const H = Math.max(1680, acquisitionStart + 220 + equippedHeight);
 
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -2119,7 +2186,7 @@
 
     ctx.fillStyle = muted;
     ctx.font = `17px ${SHARE_FONT}`;
-    drawWrappedText(ctx, shareDescription(item), overX, imgY + 60, overW, 27, 8, muted);
+    drawFittedDescription(ctx, shareDescription(item), overX, imgY + 60, overW, 204, muted);
 
     const specTop = imgY + 285;
     const specs = item.kind === 'weapon'
@@ -2319,6 +2386,33 @@
     ctx.fillStyle = faint;
     ctx.font = `10px ${SHARE_FONT}`;
     ctx.fillText('活动与售卖渠道可能随版本调整，以游戏内开放情况为准。', 64, acqY + 76);
+
+    if (equipped.length) {
+      const equippedTop = acqY + 100;
+      ctx.fillStyle = purple;
+      ctx.font = `700 18px ${SHARE_FONT}`;
+      ctx.fillText('05', 64, equippedTop);
+      ctx.fillStyle = ink;
+      ctx.fillText('装配舰船', 98, equippedTop);
+      ctx.fillStyle = faint;
+      ctx.font = `9px ${SHARE_MONO}`;
+      ctx.fillText('EQUIPPED ON / SHIP LOADOUT', 98, equippedTop + 15);
+      const equippedColW = (W - 128 - 24) / 2;
+      equipped.forEach((entry, index) => {
+        const col = index % 2;
+        const row = Math.floor(index / 2);
+        const x = 64 + col * (equippedColW + 24);
+        const y = equippedTop + 38 + row * 24;
+        ctx.fillStyle = ink;
+        ctx.font = `600 13px ${SHARE_FONT}`;
+        ctx.fillText(truncateCanvasText(ctx, entry.nameZh || entry.name, equippedColW - 46), x, y);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = faint;
+        ctx.font = `10px ${SHARE_MONO}`;
+        ctx.fillText(`×${entry.count || 1}`, x + equippedColW, y);
+        ctx.textAlign = 'left';
+      });
+    }
 
     // Source footer
     const footerTop = H - 126;
@@ -3041,6 +3135,11 @@
       const favButton = event.target.closest('[data-detail-fav]');
       if (favButton) {
         toggleFavorite(favButton.dataset.detailFav);
+        return;
+      }
+      const equippedButton = event.target.closest('[data-equipped-key]');
+      if (equippedButton) {
+        openDetail(equippedButton.dataset.equippedKey, { stack: true });
         return;
       }
       const moduleButton = event.target.closest('[data-module-key]');

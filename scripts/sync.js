@@ -16,6 +16,7 @@ const stages = [
   ['飞行器与地图', 'scrape-aircraft-maps.js'],
   ['中文详情', 'localize-zh.js'],
   ['武器槽位', 'enrich-slots.js'],
+  ['锁定模块', 'add-locked-modules.js'],
 ];
 
 let current = null;
