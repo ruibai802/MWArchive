@@ -18,7 +18,7 @@
 
 ![一键列表示例](preview-list.png)
 
-![武器对比示例](preview-compare.png)
+![舰船对比示例 · 可替换武器 / 满级与 0 升级](preview-compare.png)
 
 ---
 
@@ -157,7 +157,9 @@ MW STRAT本地查询/
 │  ├─ enrich-slots.js          # 保留每个武器槽位与子武器（分享图使用）
 │  ├─ sync.js                  # 页面「同步」按钮调用的完整同步流程
 │  └─ aliases.js               # 中文别名表
-├─ server.js                   # 零依赖静态服务器 + 一键同步 API
+├─ functions/                  # Cloudflare Pages Functions（云端只读同步状态）
+├─ wrangler.toml               # Cloudflare Pages 静态输出配置
+├─ server.js                   # 本地零依赖静态服务器 + 一键同步 API
 ├─ 一键启动.vbs                # Windows 双击启动（隐藏终端）
 ├─ 一键启动.bat                # Windows 双击启动（控制台）
 ├─ start.bat                   # Windows 启动脚本
@@ -220,6 +222,16 @@ MW STRAT本地查询/
 删除 `public/assets/img/` 中对应文件后重新抓取；或直接运行 `npm run scrape` 补齐。
 
 ---
+
+## Cloudflare Pages 部署
+
+仓库已经包含 Cloudflare Pages 配置：
+
+- 构建命令：`npm run build`
+- 输出目录：`public`
+- `functions/api/sync*` 在云端返回只读状态，抓取同步只在本地可用
+
+将 GitHub 仓库连接到 Cloudflare Pages 后，每次推送到 `main` 即可自动构建。
 
 ## 声明
 
