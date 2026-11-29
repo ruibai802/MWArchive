@@ -231,7 +231,7 @@ MW STRAT本地查询/
 - 输出目录：`public`
 - `functions/api/sync*` 在云端返回只读状态，抓取同步只在本地可用
 
-将 GitHub 仓库连接到 Cloudflare Pages 后，每次推送到 `main` 即可自动构建。
+将 GitHub 仓库连接到 Cloudflare Pages 后，每次推送到 `main` 即可自动构建；如使用 Wrangler 直传，项目名示例为 `mw-strat-archive`。
 
 ## 声明
 
